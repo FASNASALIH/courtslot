@@ -1,0 +1,80 @@
+### CourtSlot API examples
+### Use with the VS Code "REST Client" extension, or copy the URLs into Postman / curl.
+### Start the server first:  php artisan serve   (http://127.0.0.1:8000)
+### Seed demo data first:    php artisan migrate:fresh --seed   (phone 9999999999 / password)
+
+@host = http://127.0.0.1:8000
+
+### Log in and copy the returned token into @token
+POST {{host}}/api/login
+Content-Type: application/json
+Accept: application/json
+
+{
+  "phone": "9999999999",
+  "password": "password"
+}
+
+@token = paste-token-here
+
+### ---------------------------------------------------------------
+### API 1 - Reserve a slot (requires bearer token; change booking_date to next 30 days)
+### Success -> 201 Created (response includes generated data.booking_reference, e.g. BK-01J...)
+POST {{host}}/api/bookings
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "court_id": 1,
+  "booking_date": "2026-12-12",
+  "start_time": "10:00",
+  "end_time": "11:00"
+}
+
+### Run the exact same request again -> 409 Conflict (slot_unavailable)
+
+### Duration too long (3h) -> 422 Unprocessable Entity
+POST {{host}}/api/bookings
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{token}}
+
+{
+  "court_id": 1,
+  "booking_date": "2026-12-12",
+  "start_time": "10:00",
+  "end_time": "13:00"
+}
+
+### Log out and revoke the current token
+POST {{host}}/api/logout
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### ---------------------------------------------------------------
+### API 2 - Venue reports
+### All venues, all time
+GET {{host}}/api/reports/venues
+Accept: application/json
+
+### December 2026, only venues with 5..20 bookings, page 1, 10 per page, sorted by name, top/bottom 2
+GET {{host}}/api/reports/venues?month=12&year=2026&min_count=5&max_count=20&page=1&per_page=10&sort_by=name&sort_dir=asc&top_n=2
+Accept: application/json
+
+### One venue
+GET {{host}}/api/reports/venues?venue_id=1&month=12&year=2026
+Accept: application/json
+
+### ---------------------------------------------------------------
+### API 3 - Venue performance & ranking (monthly)
+GET {{host}}/api/reports/venues/performance?month=12&year=2026
+Accept: application/json
+
+### Only category B venues (ranks are still computed over ALL venues)
+GET {{host}}/api/reports/venues/performance?month=12&year=2026&category=B
+Accept: application/json
+
+### ---------------------------------------------------------------
+### Bonus UI (open in a browser)
+### http://127.0.0.1:8000/reports?month=12&year=2026
